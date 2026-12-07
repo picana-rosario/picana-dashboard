@@ -52,6 +52,13 @@ a.btn:hover,a.btn:focus-visible{background:var(--ink);color:var(--card);transfor
 .btn.skin{background:var(--sbg);color:var(--sfg);border-color:var(--sbd,transparent)}
 a.btn.skin:hover,a.btn.skin:focus-visible{background:var(--sbg);color:var(--sfg);filter:brightness(1.08)}
 .btn img.lg{width:30px;height:30px;flex:none;border-radius:7px;object-fit:contain;background:#fff;padding:2px}
+.bw{display:flex;gap:8px}
+.bw .btn{flex:1}
+.sh{flex:none;width:52px;border:2px solid var(--ink);border-radius:var(--radius);background:transparent;color:var(--ink);font-size:22px;cursor:pointer}
+.sh:hover,.sh:focus-visible{background:var(--ink);color:var(--card);outline:none}
+.shm{position:absolute;z-index:20;width:180px;background:var(--card);color:var(--ink);border:2px solid var(--ink);border-radius:var(--radius);box-shadow:0 10px 24px rgba(0,0,0,.25);display:flex;flex-direction:column;overflow:hidden}
+.shm a,.shm button{display:flex;align-items:center;gap:8px;padding:10px 12px;font:inherit;font-size:15px;color:inherit;text-decoration:none;background:none;border:0;text-align:left;cursor:pointer}
+.shm a:hover,.shm button:hover{background:var(--line)}
 .btn.todo{border-style:dashed;opacity:.75}
 .note{display:block;font-size:12px;color:var(--warn);font-weight:600}
 .data{margin-top:30px;padding-top:22px;border-top:1px solid var(--line)}
@@ -161,8 +168,25 @@ const btn=(it,g)=>{
   const live=!!it.url,ic=ICONS[it.t]||"ri-external-link-line",sk=it.t in SKINS?SKINS[it.t]:SKINS[g];
   const inner=`${sk&&sk.logo?`<img class="ic lg" src="${esc(sk.logo)}" alt="">`:`<i class="ic ${ic}" aria-hidden="true"></i>`}<span class="t"><strong>${esc(it.t)}</strong><small>${esc(it.d)}</small>${it.note?`<span class="note">${esc(it.note)}</span>`:""}${live?"":`<span class="note">Falta la URL</span>`}</span><span class="k">${esc(it.kind)}</span>`;
   const st=sk?` style="--sbg:${sk.bg};--sfg:${sk.fg}${sk.bd?`;--sbd:${sk.bd}`:""}"`:"";
-  return live?`<a class="btn${sk?" skin":""}"${st} href="${esc(it.url)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="btn todo">${inner}</div>`;
+  const a=live?`<a class="btn${sk?" skin":""}"${st} href="${esc(it.url)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="btn todo">${inner}</div>`;
+  /* Lo público y las apps se pueden compartir (WhatsApp, etc.). Los admins y la hoja no. */
+  const share=live&&(it.kind==="Público"||it.kind==="App");
+  return share?`<div class="bw">${a}<button class="sh" data-u="${esc(it.url)}" data-t="${esc(it.t)}" aria-label="Compartir ${esc(it.t)}" title="Compartir"><i class="ri-share-forward-line" aria-hidden="true"></i></button></div>`:a;
 };
+/* Compartir: en el celular abre el menú del sistema; en la compu, WhatsApp o copiar el link. */
+document.addEventListener("click",async e=>{
+  const m=document.querySelector(".shm");
+  const b=e.target.closest(".sh");
+  if(m&&!e.target.closest(".shm"))m.remove();
+  if(!b)return;
+  const url=b.dataset.u,title=b.dataset.t;
+  if(navigator.share&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({title,url})}catch(_){}return}
+  const r=b.getBoundingClientRect(),menu=document.createElement("div");menu.className="shm";
+  menu.innerHTML=`<a href="https://wa.me/?text=${encodeURIComponent(url)}" target="_blank" rel="noopener"><i class="ri-whatsapp-line"></i>WhatsApp</a><button type="button"><i class="ri-file-copy-line"></i>Copiar link</button>`;
+  menu.style.top=(r.bottom+window.scrollY+6)+"px";menu.style.left=Math.max(8,r.right+window.scrollX-180)+"px";
+  menu.querySelector("button").onclick=async()=>{try{await navigator.clipboard.writeText(url);menu.querySelector("button").lastChild.textContent="¡Copiado!"}catch(_){prompt("Copiá el link:",url)}setTimeout(()=>menu.remove(),900)};
+  document.body.appendChild(menu);
+});
 const day=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const cache={};
 let GOAT={};
