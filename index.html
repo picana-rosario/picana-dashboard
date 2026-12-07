@@ -12,7 +12,8 @@
 <meta name="apple-mobile-web-app-title" content="Panel">
 <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
 <style>
-/* Cada marca tiene su tema: un bloque THEMES en el script con sus colores, fuente y logo.
+/* Cada marca tiene su tema: un bloque THEMES en el script con sus colores, fuente y logos.
+   logoClaro (fondo crema) va sobre fondos azules; logoOscuro (fondo azul) va sobre fondos crema.
    Para sumar una marca nueva (por ejemplo Sucre): agregar su tema en THEMES, su logo en assets/ y su entrada en BRANDS.
    Los temas de Picaña y Pulpo copian el estilo de sus linktree: fondo azul con degradé, tarjeta crema, botones con borde que se rellenan. */
 :root{--bg:#1b3059;--bg2:#2c477e;--card:#fff7e3;--ink:#1b3059;--soft:rgba(27,48,89,.72);--line:rgba(27,48,89,.18);--warn:#c9821b;--radius:5px;--font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:light}
@@ -90,8 +91,8 @@ input:focus-visible,.tabs a:focus-visible{outline:2px solid var(--card);outline-
 {
 /* Temas por marca. Para una marca nueva copiá un bloque y cambiá los valores. */
 const THEMES={
-  picana:{bg:"#1b3059",bg2:"#2c477e",card:"#fff7e3",ink:"#1b3059",soft:"rgba(27,48,89,.72)",line:"rgba(27,48,89,.18)",radius:"5px",font:'system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif',logo:"assets/picana.png"},
-  pulpo:{bg:"#1b3059",bg2:"#2c477e",card:"#fff7e3",ink:"#1b3059",soft:"rgba(27,48,89,.72)",line:"rgba(27,48,89,.18)",radius:"5px",font:'system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif',logo:"assets/pulpo.png"}
+  picana:{bg:"#1b3059",bg2:"#2c477e",card:"#fff7e3",ink:"#1b3059",soft:"rgba(27,48,89,.72)",line:"rgba(27,48,89,.18)",radius:"5px",font:'system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif',logoClaro:"assets/picana-crema.png",logoOscuro:"assets/picana.png"},
+  pulpo:{bg:"#1b3059",bg2:"#2c477e",card:"#fff7e3",ink:"#1b3059",soft:"rgba(27,48,89,.72)",line:"rgba(27,48,89,.18)",radius:"5px",font:'system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif',logoClaro:"assets/pulpo.png",logoOscuro:"assets/pulpo-azul.png"}
 };
 const ICONS={"Admin de la carta":"ri-book-open-line","Carta":"ri-book-open-line","Admin de Elgui":"ri-gift-line","Tienda":"ri-gift-line","Instagram":"ri-instagram-line","Linktree":"ri-links-line","GoatCounter":"ri-bar-chart-line","Recipe Cost Manager":"ri-calculator-line","QR Generator":"ri-qr-code-line"};
 const L=(t,kind,d,url,note)=>({t,kind,d,url:url||"",note:note||""});
@@ -133,11 +134,11 @@ const cur=()=>{let h="";try{h=location.hash.slice(1)}catch(e){}return BRANDS.fin
 const applyTheme=b=>{
   const t=THEMES[b.theme]||THEMES.picana,r=document.documentElement.style;
   ["bg","bg2","card","ink","soft","line","radius","font"].forEach(k=>r.setProperty("--"+k,t[k]));
-  $("logo").src=t.logo;$("logo").alt="Logo de "+b.name;
+  $("logo").src=t.logoClaro;$("logo").alt="Logo de "+b.name;
   $("title").textContent=b.name;$("sub").textContent=b.sub||"";
   document.title="Panel · "+b.name;
 };
-$("tabs").innerHTML=BRANDS.map(b=>`<a href="#${esc(b.hash)}" data-b="${esc(b.id)}"><img src="${esc((THEMES[b.theme]||{}).logo||"")}" alt="">${esc(b.name)}</a>`).join("");
+$("tabs").innerHTML=BRANDS.map(b=>`<a href="#${esc(b.hash)}" data-b="${esc(b.id)}"><img alt="">${esc(b.name)}</a>`).join("");
 const btn=it=>{
   const live=!!it.url,ic=ICONS[it.t]||"ri-external-link-line";
   const inner=`<i class="ic ${ic}" aria-hidden="true"></i><span class="t"><strong>${esc(it.t)}</strong><small>${esc(it.d)}</small>${it.note?`<span class="note">${esc(it.note)}</span>`:""}${live?"":`<span class="note">Falta la URL</span>`}</span><span class="k">${esc(it.kind)}</span>`;
@@ -170,7 +171,7 @@ const loadGoat=async b=>{
 const render=()=>{
   const b=cur(),term=q.value.trim().toLowerCase();
   applyTheme(b);
-  document.querySelectorAll(".tabs a").forEach(a=>{if(a.dataset.b===b.id)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  document.querySelectorAll(".tabs a").forEach(a=>{const on=a.dataset.b===b.id,t=THEMES[(BRANDS.find(x=>x.id===a.dataset.b)||{}).theme]||{};if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");a.querySelector("img").src=on?t.logoOscuro:t.logoClaro});
   const match=it=>!term||(it.t+" "+it.d+" "+it.kind).toLowerCase().includes(term);
   const all=b.groups.flatMap(g=>g.items),todo=all.filter(i=>!i.url).length;
   const groups=b.groups.map(g=>{const its=g.items.filter(match);return its.length?`<div class="grp"><h3>${esc(g.g)}</h3>${its.map(btn).join("")}</div>`:""}).join("");
