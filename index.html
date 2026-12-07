@@ -81,6 +81,10 @@ input:focus-visible,.tabs a:focus-visible{outline:2px solid var(--card);outline-
 .who button{font:inherit;font-size:13px;background:none;border:1px solid var(--card);border-radius:var(--radius);color:var(--card);padding:4px 10px;cursor:pointer}
 .tools{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 [hidden]{display:none!important}
+.tok{margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.tok div{display:flex;gap:8px}
+.tok input{flex:1;font:inherit;padding:8px 10px;border:2px solid var(--ink);border-radius:var(--radius);background:transparent;color:var(--ink)}
+.tok button{font:inherit;font-weight:700;padding:0 14px;border:2px solid var(--ink);border-radius:var(--radius);background:var(--ink);color:var(--card);cursor:pointer}
 @media(max-width:600px){.tools,input[type=search]{width:100%}.logo{width:60px;height:60px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -188,9 +192,13 @@ const render=()=>{
   const match=it=>!term||(it.t+" "+it.d+" "+it.kind).toLowerCase().includes(term);
   const all=b.groups.flatMap(g=>g.items),todo=all.filter(i=>!i.url).length;
   const groups=b.groups.map(g=>{const its=g.items.filter(match);return its.length?`<div class="grp"><h3>${esc(g.g)}</h3>${its.map(btn).join("")}</div>`:""}).join("");
-  const data=term||!b.goat?"":`<div class="data"><div class="dh"><h3>Movimiento del linktree</h3>${SUPER?`<a href="${esc(b.goat.site)}" target="_blank" rel="noopener">Ver todo en GoatCounter ↗</a>`:""}</div><div class="kpis"><div class="kpi"><b data-k="0">…</b><span>Hoy</span></div><div class="kpi"><b data-k="7">…</b><span>Últimos 7 días</span></div><div class="kpi"><b data-k="30">…</b><span>Últimos 30 días</span></div></div><h3>Clics por botón, últimos 30 días</h3><div class="bars" id="bars">${b.goat.clicks.map(([e,l])=>`<div class="bar"><span>${esc(l)}</span><div class="tr"><div class="fl" style="width:0"></div></div><span class="n">…</span></div>`).join("")}</div><p class="muted" id="gmsg">Visitas y clics según GoatCounter.</p></div>`+(term||!b.data?"":`<div class="data"><h3>Datos</h3><div class="panels">${b.data.map(d=>`<div class="panel"><span>${esc(d.k)}</span><span class="v">Sin conectar</span><span class="s">De: ${esc(d.src)}</span></div>`).join("")}</div></div>`);
+  const data=term||!b.goat?"":`<div class="data"><div class="dh"><h3>Movimiento del linktree</h3>${SUPER?`<a href="${esc(b.goat.site)}" target="_blank" rel="noopener">Ver todo en GoatCounter ↗</a>`:""}</div><div class="kpis"><div class="kpi"><b data-k="0">…</b><span>Hoy</span></div><div class="kpi"><b data-k="7">…</b><span>Últimos 7 días</span></div><div class="kpi"><b data-k="30">…</b><span>Últimos 30 días</span></div></div><h3>Clics por botón, últimos 30 días</h3><div class="bars" id="bars">${b.goat.clicks.map(([e,l])=>`<div class="bar"><span>${esc(l)}</span><div class="tr"><div class="fl" style="width:0"></div></div><span class="n">…</span></div>`).join("")}</div><p class="muted" id="gmsg">Visitas y clics según GoatCounter.</p>${SUPER&&!hasTok(b.goat.site)?`<form class="tok" id="tokf"><label for="tok">Llave de GoatCounter (solo la ves vos). Copiala de <a href="${esc(b.goat.site)}/user/api" target="_blank" rel="noopener">GoatCounter → API</a> tocando "show".</label><div><input id="tok" autocomplete="off" spellcheck="false" placeholder="Pegá la llave acá"><button>Guardar</button></div><span id="tokm" class="muted"></span></form>`:""}</div>`+(term||!b.data?"":`<div class="data"><h3>Datos</h3><div class="panels">${b.data.map(d=>`<div class="panel"><span>${esc(d.k)}</span><span class="v">Sin conectar</span><span class="s">De: ${esc(d.src)}</span></div>`).join("")}</div></div>`);
   main.innerHTML=`<div class="stat"><span><b>${all.length}</b>accesos</span>${todo?`<span class="w"><b>${todo}</b>sin URL</span>`:""}</div>${groups?`<div class="cols">${groups}</div>`:`<div class="empty">Ningún acceso coincide con “${esc(q.value)}”.</div>`}${data}`;
   if(!term&&b.goat)loadGoat(b);
+  const tf=$("tokf");if(tf)tf.onsubmit=async e=>{e.preventDefault();const v=$("tok").value.trim();if(!v)return;$("tokm").textContent="Probando…";
+    try{const r=await fetch(b.goat.site+"/api/v0/stats/total?start="+iso(0)+"&end="+new Date().toISOString().slice(0,19)+"Z",{headers:{Authorization:"Bearer "+v}});if(!r.ok)throw 0;
+      await db.doc("claves/goat").set({token:v},{merge:true});GOAT.token=v;for(const k in cache)delete cache[k];render();
+    }catch(err){$("tokm").textContent="Esa llave no funcionó. Revisá que sea la de GoatCounter."}};
 };
 window.addEventListener("hashchange",()=>{if(!$("app").hidden)render()});
 q.addEventListener("input",render);
