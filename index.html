@@ -49,7 +49,7 @@ h3{margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:.02em;color:var
 .btn small{font-size:13px;opacity:.75}
 .btn .k{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid currentColor;flex:none;opacity:.85}
 a.btn:hover,a.btn:focus-visible{background:var(--ink);color:var(--card);transform:translateY(-1px);box-shadow:0 10px 20px rgba(0,0,0,.25);outline:none}
-.btn.skin{background:var(--sbg);color:var(--sfg);border-color:transparent}
+.btn.skin{background:var(--sbg);color:var(--sfg);border-color:var(--sbd,transparent)}
 a.btn.skin:hover,a.btn.skin:focus-visible{background:var(--sbg);color:var(--sfg);filter:brightness(1.08)}
 .btn img.lg{width:30px;height:30px;flex:none;border-radius:7px;object-fit:contain;background:#fff;padding:2px}
 .btn.todo{border-style:dashed;opacity:.75}
@@ -124,7 +124,10 @@ const SKINS={
   "Recipe Cost Manager":{bg:"#16a34a",fg:"#fff",logo:"https://recipe-cost-manager-d00ed.web.app/apple-touch-icon.png"},
   "QR Generator":{bg:"#111827",fg:"#f3f4f6",logo:"https://creadorqr.github.io/icon-192.png"},
   "Elgui":{bg:"#422364",fg:"#fff7ea",logo:"https://elgui-2ccef.web.app/favicon.png"},
-  "Carta online":{bg:"#ff6b00",fg:"#111",logo:"https://carta-online.com/carta-online-logo-orange.svg"}
+  "Carta online":{bg:"#ff6b00",fg:"#111",logo:"https://carta-online.com/carta-online-logo-orange.svg"},
+  /* Los admins van con fondo crema y el logo de su app. */
+  "Admin de la carta":{bg:"var(--card)",fg:"var(--ink)",bd:"var(--ink)",logo:"https://carta-online.com/carta-online-logo-orange.svg"},
+  "Admin de Elgui":{bg:"var(--card)",fg:"var(--ink)",bd:"var(--ink)",logo:"https://elgui-2ccef.web.app/favicon.png"}
 };
 const ORDER=["Redes","Herramientas","Carta online","Elgui"];
 const L=(t,kind,d,url,note)=>({t,kind,d,url:url||"",note:note||""});
@@ -150,7 +153,7 @@ $("tabs").innerHTML=BRANDS.map(b=>`<a href="#${esc(b.hash)}" data-b="${esc(b.id)
 const btn=(it,g)=>{
   const live=!!it.url,ic=ICONS[it.t]||"ri-external-link-line",sk=SKINS[it.t]||SKINS[g];
   const inner=`${sk&&sk.logo?`<img class="ic lg" src="${esc(sk.logo)}" alt="">`:`<i class="ic ${ic}" aria-hidden="true"></i>`}<span class="t"><strong>${esc(it.t)}</strong><small>${esc(it.d)}</small>${it.note?`<span class="note">${esc(it.note)}</span>`:""}${live?"":`<span class="note">Falta la URL</span>`}</span><span class="k">${esc(it.kind)}</span>`;
-  const st=sk?` style="--sbg:${sk.bg};--sfg:${sk.fg}"`:"";
+  const st=sk?` style="--sbg:${sk.bg};--sfg:${sk.fg}${sk.bd?`;--sbd:${sk.bd}`:""}"`:"";
   return live?`<a class="btn${sk?" skin":""}"${st} href="${esc(it.url)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="btn todo">${inner}</div>`;
 };
 const day=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
