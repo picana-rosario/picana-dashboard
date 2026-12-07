@@ -125,6 +125,7 @@ const ICONS={"Admin de la carta":"ri-book-open-line","Carta":"ri-book-open-line"
 /* Estilo propio de cada app en su botón (por grupo o por nombre). Linktree va relleno con los colores de la marca. */
 const SKINS={
   "Linktree":{bg:"var(--ink)",fg:"var(--card)"},
+  "Encuesta":{bg:"var(--ink)",fg:"var(--card)"},
   "Instagram":{bg:"linear-gradient(45deg,#f58529,#dd2a7b 45%,#c13584 70%,#8134af)",fg:"#fff"},
   "Recipe Cost Manager":{bg:"#16a34a",fg:"#fff",logo:"https://recipe-cost-manager-d00ed.web.app/apple-touch-icon.png"},
   "QR Generator":{bg:"#111827",fg:"#f3f4f6",logo:"https://creadorqr.github.io/icon-192.png"},
@@ -156,7 +157,7 @@ const applyTheme=b=>{
 };
 $("tabs").innerHTML=BRANDS.map(b=>`<a href="#${esc(b.hash)}" data-b="${esc(b.id)}"><img alt="">${esc(b.name)}</a>`).join("");
 const btn=(it,g)=>{
-  const live=!!it.url,ic=ICONS[it.t]||"ri-external-link-line",sk=SKINS[it.t]||SKINS[g];
+  const live=!!it.url,ic=ICONS[it.t]||"ri-external-link-line",sk=it.t in SKINS?SKINS[it.t]:SKINS[g];
   const inner=`${sk&&sk.logo?`<img class="ic lg" src="${esc(sk.logo)}" alt="">`:`<i class="ic ${ic}" aria-hidden="true"></i>`}<span class="t"><strong>${esc(it.t)}</strong><small>${esc(it.d)}</small>${it.note?`<span class="note">${esc(it.note)}</span>`:""}${live?"":`<span class="note">Falta la URL</span>`}</span><span class="k">${esc(it.kind)}</span>`;
   const st=sk?` style="--sbg:${sk.bg};--sfg:${sk.fg}${sk.bd?`;--sbd:${sk.bd}`:""}"`:"";
   return live?`<a class="btn${sk?" skin":""}"${st} href="${esc(it.url)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="btn todo">${inner}</div>`;
