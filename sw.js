@@ -1,6 +1,6 @@
 // Guarda el panel para que abra rápido y sin conexión. Cambiar VERSION al publicar cambios grandes.
-const VERSION = "panel-v22";
-const FILES = ["./", "./index.html", "./manifest.webmanifest", "./assets/picana.png", "./assets/pulpo.png", "./assets/picana-crema.png", "./assets/pulpo-azul.png", "./assets/shark.svg", "./assets/icon-192.png", "./assets/icon-512.png"];
+const VERSION = "panel-v23";
+const FILES = ["./", "./index.html", "./manifest.webmanifest", "./assets/picana.png", "./assets/pulpo.png", "./assets/picana-crema.png", "./assets/pulpo-azul.png", "./assets/shark-group.svg", "./assets/icon-192.png", "./assets/icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k))))); self.clients.claim(); });
 // Primero intenta la red (para ver siempre lo último) y si no hay conexión usa lo guardado.
