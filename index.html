@@ -71,22 +71,38 @@ a.btn:hover,a.btn:focus-visible{background:var(--ink);color:var(--card);transfor
 .empty{padding:16px;border:2px dashed var(--line);border-radius:var(--radius);color:var(--soft)}
 footer{font-size:13px;opacity:.75;padding-bottom:28px}
 input:focus-visible,.tabs a:focus-visible{outline:2px solid var(--card);outline-offset:2px}
+.gate{min-height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:40px 16px}
+.gate img{width:110px;height:110px;border-radius:50%;object-fit:cover;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.gate p{margin:0;max-width:340px}
+.gbtn{font:inherit;font-weight:700;font-size:17px;min-height:50px;padding:0 22px;border:2px solid var(--card);border-radius:var(--radius);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:10px}
+.gbtn:hover{background:transparent;color:var(--card)}
+.gbtn.alt{background:transparent;color:var(--card);font-size:14px;min-height:40px}
+.who{display:flex;align-items:center;gap:10px;font-size:13px;opacity:.85}
+.who button{font:inherit;font-size:13px;background:none;border:1px solid var(--card);border-radius:var(--radius);color:var(--card);padding:4px 10px;cursor:pointer}
+.tools{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+[hidden]{display:none!important}
 @media(max-width:600px){.tools,input[type=search]{width:100%}.logo{width:60px;height:60px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
+<div id="gate" class="gate"><img src="assets/picana-crema.png" alt=""><p id="gmsg0">Cargando…</p><button class="gbtn" id="login" hidden><i class="ri-google-fill" aria-hidden="true"></i>Entrar con Google</button><button class="gbtn alt" id="logout0" hidden>Probar con otra cuenta</button></div>
+<div id="app" hidden>
 <header>
   <div class="wrap">
     <div class="top">
       <div class="brand"><img class="logo" id="logo" alt=""></div>
-      <div class="tools"><input type="search" id="q" placeholder="Buscar en esta pestaña…" aria-label="Buscar un acceso"></div>
+      <div class="tools"><div class="who"><span id="who"></span><button id="logout">Salir</button></div><input type="search" id="q" placeholder="Buscar en esta pestaña…" aria-label="Buscar un acceso"></div>
     </div>
     <nav class="tabs" id="tabs" aria-label="Marcas"></nav>
   </div>
 </header>
 <div class="wrap"><main id="main"></main></div>
 <footer class="wrap">"Login" es donde cada uno entra con su cuenta. "Público" es lo que ven los clientes. Los datos salen de GoatCounter y se actualizan al abrir la pestaña.</footer>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 {
 /* Temas por marca. Para una marca nueva copiá un bloque y cambiá los valores. */
@@ -96,35 +112,11 @@ const THEMES={
 };
 const ICONS={"Admin de la carta":"ri-book-open-line","Carta":"ri-book-open-line","Admin de Elgui":"ri-gift-line","Tienda":"ri-gift-line","Instagram":"ri-instagram-line","Linktree":"ri-links-line","GoatCounter":"ri-bar-chart-line","Recipe Cost Manager":"ri-calculator-line","QR Generator":"ri-qr-code-line"};
 const L=(t,kind,d,url,note)=>({t,kind,d,url:url||"",note:note||""});
+/* Acá solo van nombre, pestaña y tema. Los links, los recuadros y los datos de GoatCounter
+   están en la base privada (Firebase "panel-picana", documento panel/brands) y solo se leen con login. */
 const BRANDS=[
-  {id:"pic",hash:"picana",name:"Picaña",sub:"Parrilla · Rosario",theme:"picana",groups:[
-    {g:"Carta online",items:[
-      L("Admin de la carta","Login","Para cargar y editar el menú.","https://carta-online.com/login"),
-      L("Carta","Público","El menú que ven los clientes.","https://carta-online.com/menu/picana")]},
-    {g:"Elgui",items:[
-      L("Admin de Elgui","Login","Para gestionar la tienda de gift cards.","https://elgui-2ccef.web.app/#/admin"),
-      L("Tienda","Público","La tienda que ven los clientes.","https://elgui-2ccef.web.app/#/shop/picania")]},
-    {g:"Redes",items:[
-      L("Instagram","Público","@picaniarosario","https://www.instagram.com/picaniarosario/"),
-      L("Linktree","Público","Los links de la bio.","https://picania-rosario.github.io/picania.github.io/")]},
-    {g:"Herramientas",items:[
-      L("Recipe Cost Manager","App","Costeo de recetas.","https://recipe-cost-manager-d00ed.web.app/"),
-      L("QR Generator","App","Para generar los QR.","https://creadorqr.github.io/")]}
-  ],data:[{k:"Platos activos en la carta",src:"Carta online"},{k:"Pedidos en la tienda",src:"Elgui"}],goat:{site:"https://picania.goatcounter.com",clicks:[["click-reservas","Reservas"],["click-carta","Carta"],["click-whatsapp","WhatsApp"],["click-instagram","Instagram"],["click-ubicacion","Ubicación"],["click-giftcards","Gift cards"]]}},
-  {id:"pul",hash:"pulpo",name:"Pulpo",sub:"Fish & Sushi · Rosario",theme:"pulpo",groups:[
-    {g:"Carta online",items:[
-      L("Admin de la carta","Login","Para cargar y editar el menú.","https://carta-online.com/login"),
-      L("Carta","Público","El menú que ven los clientes.","https://carta-online.com/menu/pulpo")]},
-    {g:"Elgui",items:[
-      L("Admin de Elgui","Login","Para gestionar la tienda de gift cards.","https://elgui-2ccef.web.app/#/admin"),
-      L("Tienda","Público","La tienda que ven los clientes.","https://elgui-2ccef.web.app/#/shop/pulpo")]},
-    {g:"Redes",items:[
-      L("Instagram","Público","@pulposushi","https://www.instagram.com/pulposushi/"),
-      L("Linktree","Público","Los links de la bio.","https://pulposushi.github.io/pulpolinks/")]},
-    {g:"Herramientas",items:[
-      L("Recipe Cost Manager","App","Costeo de recetas.","https://recipe-cost-manager-d00ed.web.app/"),
-      L("QR Generator","App","Para generar los QR.","https://creadorqr.github.io/")]}
-  ],data:[{k:"Platos activos en la carta",src:"Carta online"},{k:"Pedidos en la tienda",src:"Elgui"}],goat:{site:"https://pulpo.goatcounter.com",clicks:[["click-pedido","Pedidos"],["click-carta","Carta"],["click-whatsapp","WhatsApp"],["click-instagram","Instagram"],["click-ubicacion","Ubicación"],["click-giftcards","Gift cards"]]}}
+  {id:"pic",hash:"picana",name:"Picaña",theme:"picana"},
+  {id:"pul",hash:"pulpo",name:"Pulpo",theme:"pulpo"}
 ];
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -146,18 +138,25 @@ const btn=it=>{
 };
 const day=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const cache={};
-const count=async(site,path,days)=>{
-  const key=site+path+days;if(cache[key]&&Date.now()-cache[key].t<120000)return cache[key].v;
-  const r=await fetch(`${site}/counter/${encodeURIComponent(path)}.json?start=${day(days)}`);
-  if(r.status===404){cache[key]={t:Date.now(),v:0};return 0}
+let GOAT={};
+/* Números de GoatCounter por su API privada, con la llave guardada en la base (claves/goat). */
+const api=async(site,path)=>{
+  const key=site+path;if(cache[key]&&Date.now()-cache[key].t<120000)return cache[key].v;
+  const host=new URL(site).hostname.split(".")[0],tok=(GOAT.tokens||{})[host]||GOAT.token;
+  if(!tok)throw new Error("sin llave");
+  const r=await fetch(site+"/api/v0"+path,{headers:{Authorization:"Bearer "+tok,"Content-Type":"application/json"}});
   if(!r.ok)throw new Error(r.status);
-  const v=parseInt(String((await r.json()).count).replace(/\D/g,""),10)||0;cache[key]={t:Date.now(),v};return v;
+  const v=await r.json();cache[key]={t:Date.now(),v};return v;
 };
+const iso=n=>day(n)+"T00:00:00Z";
+const total=async(site,days)=>(await api(site,"/stats/total?start="+iso(days)+"&end="+new Date().toISOString().slice(0,19)+"Z")).total||0;
 const fmt=n=>n.toLocaleString("es-AR");
 const loadGoat=async b=>{
   const id=b.id,g=b.goat;
   try{
-    const [k0,k7,k30,clicks]=await Promise.all([count(g.site,"TOTAL",0),count(g.site,"TOTAL",7),count(g.site,"TOTAL",30),Promise.all(g.clicks.map(([e])=>count(g.site,e,30)))]);
+    const k0=await total(g.site,0),k7=await total(g.site,7),k30=await total(g.site,30);
+    const hits=(await api(g.site,"/stats/hits?limit=100&start="+iso(30)+"&end="+new Date().toISOString().slice(0,19)+"Z")).hits||[];
+    const clicks=g.clicks.map(([e])=>hits.filter(h=>h.path===e||h.path==="/"+e).reduce((a,h)=>a+(h.count||0),0));
     if(cur().id!==id)return;
     [[0,k0],[7,k7],[30,k30]].forEach(([k,v])=>{const el=main.querySelector(`[data-k="${k}"]`);if(el)el.textContent=fmt(v)});
     const max=Math.max(1,...clicks);
@@ -175,13 +174,33 @@ const render=()=>{
   const match=it=>!term||(it.t+" "+it.d+" "+it.kind).toLowerCase().includes(term);
   const all=b.groups.flatMap(g=>g.items),todo=all.filter(i=>!i.url).length;
   const groups=b.groups.map(g=>{const its=g.items.filter(match);return its.length?`<div class="grp"><h3>${esc(g.g)}</h3>${its.map(btn).join("")}</div>`:""}).join("");
-  const data=term||!b.goat?"":`<div class="data"><div class="dh"><h3>Movimiento del linktree</h3><a href="${esc(b.goat.site)}" target="_blank" rel="noopener">Ver todo en GoatCounter ↗</a></div><div class="kpis"><div class="kpi"><b data-k="0">…</b><span>Hoy</span></div><div class="kpi"><b data-k="7">…</b><span>Últimos 7 días</span></div><div class="kpi"><b data-k="30">…</b><span>Últimos 30 días</span></div></div><h3>Clics por botón, últimos 30 días</h3><div class="bars" id="bars">${b.goat.clicks.map(([e,l])=>`<div class="bar"><span>${esc(l)}</span><div class="tr"><div class="fl" style="width:0"></div></div><span class="n">…</span></div>`).join("")}</div><p class="muted" id="gmsg">Visitas y clics según GoatCounter.</p></div>`+(term||!b.data?"":`<div class="data"><h3>Datos</h3><div class="panels">${b.data.map(d=>`<div class="panel"><span>${esc(d.k)}</span><span class="v">Sin conectar</span><span class="s">De: ${esc(d.src)}</span></div>`).join("")}</div></div>`);
+  const data=term||!b.goat?"":`<div class="data"><div class="dh"><h3>Movimiento del linktree</h3>${SUPER?`<a href="${esc(b.goat.site)}" target="_blank" rel="noopener">Ver todo en GoatCounter ↗</a>`:""}</div><div class="kpis"><div class="kpi"><b data-k="0">…</b><span>Hoy</span></div><div class="kpi"><b data-k="7">…</b><span>Últimos 7 días</span></div><div class="kpi"><b data-k="30">…</b><span>Últimos 30 días</span></div></div><h3>Clics por botón, últimos 30 días</h3><div class="bars" id="bars">${b.goat.clicks.map(([e,l])=>`<div class="bar"><span>${esc(l)}</span><div class="tr"><div class="fl" style="width:0"></div></div><span class="n">…</span></div>`).join("")}</div><p class="muted" id="gmsg">Visitas y clics según GoatCounter.</p></div>`+(term||!b.data?"":`<div class="data"><h3>Datos</h3><div class="panels">${b.data.map(d=>`<div class="panel"><span>${esc(d.k)}</span><span class="v">Sin conectar</span><span class="s">De: ${esc(d.src)}</span></div>`).join("")}</div></div>`);
   main.innerHTML=`<div class="stat"><span><b>${all.length}</b>accesos</span>${todo?`<span class="w"><b>${todo}</b>sin URL</span>`:""}</div>${groups?`<div class="cols">${groups}</div>`:`<div class="empty">Ningún acceso coincide con “${esc(q.value)}”.</div>`}${data}`;
   if(!term&&b.goat)loadGoat(b);
 };
-window.addEventListener("hashchange",render);
+window.addEventListener("hashchange",()=>{if(!$("app").hidden)render()});
 q.addEventListener("input",render);
-render();
+/* Login: solo entran los mails que permite la base (reglas de Firestore). */
+firebase.initializeApp({apiKey:"AIzaSyAZy-q95-stib0nmHdEnoCJo_AZSs5V5bY",authDomain:"panel-picana.firebaseapp.com",projectId:"panel-picana",storageBucket:"panel-picana.firebasestorage.app",messagingSenderId:"834893572549",appId:"1:834893572549:web:9241e883ccec2857df83ac"});
+const auth=firebase.auth(),db=firebase.firestore();
+const SUPERADMIN="patriciouskaer@gmail.com";
+let SUPER=false;
+const gate=(msg,other)=>{$("app").hidden=true;$("gate").hidden=false;$("gmsg0").textContent=msg;$("login").hidden=!!other;$("logout0").hidden=!other};
+$("login").onclick=()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});auth.signInWithPopup(p).catch(e=>{if(/popup/.test(e.code||""))auth.signInWithRedirect(p);else gate("No se pudo entrar. Probá de nuevo.")})};
+$("logout").onclick=$("logout0").onclick=()=>auth.signOut();
+auth.onAuthStateChanged(async u=>{
+  if(!u){SUPER=false;GOAT={};for(const k in cache)delete cache[k];BRANDS.forEach(b=>{delete b.groups;delete b.data;delete b.goat});gate("Panel privado. Entrá con tu cuenta de Google.");return}
+  try{
+    const [d,k]=await Promise.all([db.doc("panel/brands").get(),db.doc("claves/goat").get().catch(()=>null)]);
+    const all=JSON.parse((d.data()||{}).json||"{}");
+    BRANDS.forEach(b=>Object.assign(b,{groups:[],data:[],goat:null},all[b.id]||{}));
+    GOAT=(k&&k.exists&&k.data())||{};
+    SUPER=u.email===SUPERADMIN;
+    $("who").textContent=u.email;$("gate").hidden=true;$("app").hidden=false;render();
+  }catch(e){
+    gate((u.email||"Esta cuenta")+" no tiene acceso a este panel.",true);
+  }
+});
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 }
 </script>

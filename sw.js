@@ -1,5 +1,5 @@
 // Guarda el panel para que abra rápido y sin conexión. Cambiar VERSION al publicar cambios grandes.
-const VERSION = "panel-v7";
+const VERSION = "panel-v8";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./assets/picana.png", "./assets/pulpo.png", "./assets/picana-crema.png", "./assets/pulpo-azul.png", "./assets/icon-192.png", "./assets/icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k))))); self.clients.claim(); });
