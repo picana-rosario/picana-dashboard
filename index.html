@@ -79,7 +79,7 @@ input:focus-visible,.tabs a:focus-visible{outline:2px solid var(--card);outline-
 <header>
   <div class="wrap">
     <div class="top">
-      <div class="brand"><img class="logo" id="logo" alt=""><div><h1 id="title">Panel</h1><p class="sub" id="sub"></p></div></div>
+      <div class="brand"><img class="logo" id="logo" alt=""></div>
       <div class="tools"><input type="search" id="q" placeholder="Buscar en esta pestaña…" aria-label="Buscar un acceso"></div>
     </div>
     <nav class="tabs" id="tabs" aria-label="Marcas"></nav>
@@ -135,7 +135,7 @@ const applyTheme=b=>{
   const t=THEMES[b.theme]||THEMES.picana,r=document.documentElement.style;
   ["bg","bg2","card","ink","soft","line","radius","font"].forEach(k=>r.setProperty("--"+k,t[k]));
   $("logo").src=t.logoClaro;$("logo").alt="Logo de "+b.name;
-  $("title").textContent=b.name;$("sub").textContent=b.sub||"";
+  
   document.title="Panel · "+b.name;
 };
 $("tabs").innerHTML=BRANDS.map(b=>`<a href="#${esc(b.hash)}" data-b="${esc(b.id)}"><img alt="">${esc(b.name)}</a>`).join("");
