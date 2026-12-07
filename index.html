@@ -49,6 +49,9 @@ h3{margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:.02em;color:var
 .btn small{font-size:13px;opacity:.75}
 .btn .k{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid currentColor;flex:none;opacity:.85}
 a.btn:hover,a.btn:focus-visible{background:var(--ink);color:var(--card);transform:translateY(-1px);box-shadow:0 10px 20px rgba(0,0,0,.25);outline:none}
+.btn.skin{background:var(--sbg);color:var(--sfg);border-color:transparent}
+a.btn.skin:hover,a.btn.skin:focus-visible{background:var(--sbg);color:var(--sfg);filter:brightness(1.08)}
+.btn img.lg{width:30px;height:30px;flex:none;border-radius:7px;object-fit:contain;background:#fff;padding:2px}
 .btn.todo{border-style:dashed;opacity:.75}
 .note{display:block;font-size:12px;color:var(--warn);font-weight:600}
 .data{margin-top:30px;padding-top:22px;border-top:1px solid var(--line)}
@@ -115,6 +118,15 @@ const THEMES={
   pulpo:{bg:"#1b3059",bg2:"#2c477e",card:"#fff7e3",ink:"#1b3059",soft:"rgba(27,48,89,.72)",line:"rgba(27,48,89,.18)",radius:"5px",font:'system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif',logoClaro:"assets/pulpo.png",logoOscuro:"assets/pulpo-azul.png"}
 };
 const ICONS={"Admin de la carta":"ri-book-open-line","Carta":"ri-book-open-line","Admin de Elgui":"ri-gift-line","Tienda":"ri-gift-line","Instagram":"ri-instagram-line","Linktree":"ri-links-line","GoatCounter":"ri-bar-chart-line","Recipe Cost Manager":"ri-calculator-line","QR Generator":"ri-qr-code-line"};
+/* Estilo propio de cada app en su botón (por grupo o por nombre). Linktree queda con el estilo de la marca. */
+const SKINS={
+  "Instagram":{bg:"linear-gradient(45deg,#f58529,#dd2a7b 45%,#c13584 70%,#8134af)",fg:"#fff"},
+  "Recipe Cost Manager":{bg:"#16a34a",fg:"#fff",logo:"https://recipe-cost-manager-d00ed.web.app/apple-touch-icon.png"},
+  "QR Generator":{bg:"#111827",fg:"#f3f4f6",logo:"https://creadorqr.github.io/icon-192.png"},
+  "Elgui":{bg:"#422364",fg:"#fff7ea",logo:"https://elgui-2ccef.web.app/favicon.png"},
+  "Carta online":{bg:"#ff6b00",fg:"#111",logo:"https://carta-online.com/carta-online-logo-orange.svg"}
+};
+const ORDER=["Redes","Herramientas","Carta online","Elgui"];
 const L=(t,kind,d,url,note)=>({t,kind,d,url:url||"",note:note||""});
 /* Acá solo van nombre, pestaña y tema. Los links, los recuadros y los datos de GoatCounter
    están en la base privada (Firebase "panel-picana", documento panel/brands) y solo se leen con login. */
@@ -135,10 +147,11 @@ const applyTheme=b=>{
   document.title="Panel · "+b.name;
 };
 $("tabs").innerHTML=BRANDS.map(b=>`<a href="#${esc(b.hash)}" data-b="${esc(b.id)}"><img alt="">${esc(b.name)}</a>`).join("");
-const btn=it=>{
-  const live=!!it.url,ic=ICONS[it.t]||"ri-external-link-line";
-  const inner=`<i class="ic ${ic}" aria-hidden="true"></i><span class="t"><strong>${esc(it.t)}</strong><small>${esc(it.d)}</small>${it.note?`<span class="note">${esc(it.note)}</span>`:""}${live?"":`<span class="note">Falta la URL</span>`}</span><span class="k">${esc(it.kind)}</span>`;
-  return live?`<a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="btn todo">${inner}</div>`;
+const btn=(it,g)=>{
+  const live=!!it.url,ic=ICONS[it.t]||"ri-external-link-line",sk=SKINS[it.t]||SKINS[g];
+  const inner=`${sk&&sk.logo?`<img class="ic lg" src="${esc(sk.logo)}" alt="">`:`<i class="ic ${ic}" aria-hidden="true"></i>`}<span class="t"><strong>${esc(it.t)}</strong><small>${esc(it.d)}</small>${it.note?`<span class="note">${esc(it.note)}</span>`:""}${live?"":`<span class="note">Falta la URL</span>`}</span><span class="k">${esc(it.kind)}</span>`;
+  const st=sk?` style="--sbg:${sk.bg};--sfg:${sk.fg}"`:"";
+  return live?`<a class="btn${sk?" skin":""}"${st} href="${esc(it.url)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="btn todo">${inner}</div>`;
 };
 const day=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const cache={};
@@ -191,7 +204,8 @@ const render=()=>{
   document.querySelectorAll(".tabs a").forEach(a=>{const on=a.dataset.b===b.id,t=THEMES[(BRANDS.find(x=>x.id===a.dataset.b)||{}).theme]||{};if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");a.querySelector("img").src=on?t.logoOscuro:t.logoClaro});
   const match=it=>!term||(it.t+" "+it.d+" "+it.kind).toLowerCase().includes(term);
   const all=b.groups.flatMap(g=>g.items),todo=all.filter(i=>!i.url).length;
-  const groups=b.groups.map(g=>{const its=g.items.filter(match);return its.length?`<div class="grp"><h3>${esc(g.g)}</h3>${its.map(btn).join("")}</div>`:""}).join("");
+  const rank=g=>{const i=ORDER.indexOf(g.g);return i<0?99:i};
+  const groups=[...b.groups].sort((x,y)=>rank(x)-rank(y)).map(g=>{const its=g.items.filter(match);return its.length?`<div class="grp"><h3>${esc(g.g)}</h3>${its.map(it=>btn(it,g.g)).join("")}</div>`:""}).join("");
   const data=term||!b.goat?"":`<div class="data"><div class="dh"><h3>Movimiento del linktree</h3>${SUPER?`<a href="${esc(b.goat.site)}" target="_blank" rel="noopener">Ver todo en GoatCounter ↗</a>`:""}</div><div class="kpis"><div class="kpi"><b data-k="0">…</b><span>Hoy</span></div><div class="kpi"><b data-k="7">…</b><span>Últimos 7 días</span></div><div class="kpi"><b data-k="30">…</b><span>Últimos 30 días</span></div></div><h3>Clics por botón, últimos 30 días</h3><div class="bars" id="bars">${b.goat.clicks.map(([e,l])=>`<div class="bar"><span>${esc(l)}</span><div class="tr"><div class="fl" style="width:0"></div></div><span class="n">…</span></div>`).join("")}</div><p class="muted" id="gmsg">Visitas y clics según GoatCounter.</p>${SUPER&&!hasTok(b.goat.site)?`<form class="tok" id="tokf"><label for="tok">Llave de GoatCounter (solo la ves vos). Copiala de <a href="${esc(b.goat.site)}/user/api" target="_blank" rel="noopener">GoatCounter → API</a> tocando "show".</label><div><input id="tok" autocomplete="off" spellcheck="false" placeholder="Pegá la llave acá"><button>Guardar</button></div><span id="tokm" class="muted"></span></form>`:""}</div>`+(term||!b.data?"":`<div class="data"><h3>Datos</h3><div class="panels">${b.data.map(d=>`<div class="panel"><span>${esc(d.k)}</span><span class="v">Sin conectar</span><span class="s">De: ${esc(d.src)}</span></div>`).join("")}</div></div>`);
   main.innerHTML=`<div class="stat"><span><b>${all.length}</b>accesos</span>${todo?`<span class="w"><b>${todo}</b>sin URL</span>`:""}</div>${groups?`<div class="cols">${groups}</div>`:`<div class="empty">Ningún acceso coincide con “${esc(q.value)}”.</div>`}${data}`;
   if(!term&&b.goat)loadGoat(b);
