@@ -86,6 +86,9 @@ input:focus-visible,.tabs a:focus-visible{outline:2px solid var(--card);outline-
 .who button{font:inherit;font-size:13px;background:none;border:1px solid var(--card);border-radius:var(--radius);color:var(--card);padding:4px 10px;cursor:pointer}
 .tools{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 [hidden]{display:none!important}
+.coms{display:grid;gap:8px}
+.coms blockquote{margin:0;padding:10px 12px;border-left:3px solid var(--ink);background:rgba(27,48,89,.05);border-radius:0 var(--radius) var(--radius) 0;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.coms small{color:var(--soft);font-size:12px}
 .tok{margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px}
 .tok div{display:flex;gap:8px}
 .tok input{flex:1;font:inherit;padding:8px 10px;border:2px solid var(--ink);border-radius:var(--radius);background:transparent;color:var(--ink)}
@@ -133,7 +136,7 @@ const SKINS={
   "Admin de la carta":{bg:"var(--card)",fg:"var(--ink)",bd:"var(--ink)",logo:"https://carta-online.com/carta-online-logo-orange.svg"},
   "Admin de Elgui":{bg:"var(--card)",fg:"var(--ink)",bd:"var(--ink)",logo:"https://elgui-2ccef.web.app/favicon.png"}
 };
-const ORDER=["Redes","Herramientas","Carta online","Elgui"];
+const ORDER=["Redes","Herramientas","Carta online","Elgui","Encuesta"];
 const L=(t,kind,d,url,note)=>({t,kind,d,url:url||"",note:note||""});
 /* Acá solo van nombre, pestaña y tema. Los links, los recuadros y los datos de GoatCounter
    están en la base privada (Firebase "panel-picana", documento panel/brands) y solo se leen con login. */
@@ -205,6 +208,32 @@ const loadGoat=async b=>{
     const m=main.querySelector("#gmsg");if(m)m.textContent="No se pudieron traer los datos de GoatCounter. Probá recargar.";
   }
 };
+/* Encuesta: las respuestas salen de la hoja de Google por un script propio que solo responde a mails autorizados. */
+let ENC=null;
+const loadEnc=async b=>{
+  const id=b.id,box=()=>cur().id===id&&$("enc");
+  try{
+    if(!ENC||Date.now()-ENC.t>120000){
+      const tok=await auth.currentUser.getIdToken();
+      const r=await fetch(b.encuesta.api+"?t="+encodeURIComponent(tok));const j=await r.json();
+      if(j.error||!j.filas)throw new Error(j.error||"sin datos");ENC={t:Date.now(),filas:j.filas};
+    }
+    if(!box())return;
+    const all=ENC.filas,lim=Date.now()-30*864e5,f=all.filter(x=>new Date(x.fecha).getTime()>=lim);
+    const avg=k=>{const v=f.map(x=>x[k]).filter(n=>n);return v.length?v.reduce((a,n)=>a+n,0)/v.length:null};
+    const set=(k,v)=>{const el=main.querySelector(`[data-e="${k}"]`);if(el)el.textContent=v};
+    set("n",fmt(all.length));set("n30",fmt(f.length));set("al",fmt(f.filter(x=>/^s/i.test(x.alerta)).length));
+    main.querySelectorAll("#eprom .bar").forEach((row,i)=>{const a=avg(["comida","atencion","ambiente"][i]);row.querySelector(".fl").style.width=(a?a/5*100:0)+"%";row.querySelector(".n").textContent=a?a.toFixed(1).replace(".",","):"–"});
+    const esp={};f.forEach(x=>{if(x.espera)esp[x.espera]=(esp[x.espera]||0)+1});const ek=Object.keys(esp).sort((a,b)=>esp[b]-esp[a]),em=Math.max(1,...Object.values(esp));
+    $("eesp").innerHTML=ek.length?ek.map(k=>`<div class="bar"><span>${esc(k.replace(/\s*\(.*\)/,""))}</span><div class="tr"><div class="fl" style="width:${esp[k]/em*100}%"></div></div><span class="n">${fmt(esp[k])}</span></div>`).join(""):`<p class="muted">Sin respuestas en 30 días.</p>`;
+    const cs=all.filter(x=>x.comentario.trim()).slice(-5).reverse();
+    $("ecom").innerHTML=cs.length?cs.map(x=>`<blockquote><span>${esc(x.comentario)}</span><small>${new Date(x.fecha).toLocaleDateString("es-AR")}</small></blockquote>`).join(""):`<p class="muted">Todavía no hay comentarios.</p>`;
+  }catch(e){
+    if(!box())return;
+    main.querySelectorAll("[data-e],#eprom .n").forEach(el=>el.textContent="–");
+    $("emsg").textContent="No se pudieron traer las respuestas de la encuesta. Probá recargar.";
+  }
+};
 const render=()=>{
   const b=cur(),term=q.value.trim().toLowerCase();
   applyTheme(b);
@@ -213,9 +242,10 @@ const render=()=>{
   const all=b.groups.flatMap(g=>g.items),todo=all.filter(i=>!i.url).length;
   const rank=g=>{const i=ORDER.indexOf(g.g);return i<0?99:i};
   const groups=[...b.groups].sort((x,y)=>rank(x)-rank(y)).map(g=>{const its=g.items.filter(match);return its.length?`<div class="grp"><h3>${esc(g.g)}</h3>${its.map(it=>btn(it,g.g)).join("")}</div>`:""}).join("");
-  const data=term||!b.goat?"":`<div class="data"><div class="dh"><h3>Movimiento del linktree</h3>${SUPER?`<a href="${esc(b.goat.site)}" target="_blank" rel="noopener">Ver todo en GoatCounter ↗</a>`:""}</div><div class="kpis"><div class="kpi"><b data-k="0">…</b><span>Hoy</span></div><div class="kpi"><b data-k="7">…</b><span>Últimos 7 días</span></div><div class="kpi"><b data-k="30">…</b><span>Últimos 30 días</span></div></div><h3>Clics por botón, últimos 30 días</h3><div class="bars" id="bars">${b.goat.clicks.map(([e,l])=>`<div class="bar"><span>${esc(l)}</span><div class="tr"><div class="fl" style="width:0"></div></div><span class="n">…</span></div>`).join("")}</div><p class="muted" id="gmsg">Visitas y clics según GoatCounter.</p>${SUPER&&!hasTok(b.goat.site)?`<form class="tok" id="tokf"><label for="tok">Llave de GoatCounter (solo la ves vos). Copiala de <a href="${esc(b.goat.site)}/user/api" target="_blank" rel="noopener">GoatCounter → API</a> tocando "show".</label><div><input id="tok" autocomplete="off" spellcheck="false" placeholder="Pegá la llave acá"><button>Guardar</button></div><span id="tokm" class="muted"></span></form>`:""}</div>`+(term||!b.data?"":`<div class="data"><h3>Datos</h3><div class="panels">${b.data.map(d=>`<div class="panel"><span>${esc(d.k)}</span><span class="v">Sin conectar</span><span class="s">De: ${esc(d.src)}</span></div>`).join("")}</div></div>`);
+  const data=term||!b.goat?"":`<div class="data"><div class="dh"><h3>Movimiento del linktree</h3>${SUPER?`<a href="${esc(b.goat.site)}" target="_blank" rel="noopener">Ver todo en GoatCounter ↗</a>`:""}</div><div class="kpis"><div class="kpi"><b data-k="0">…</b><span>Hoy</span></div><div class="kpi"><b data-k="7">…</b><span>Últimos 7 días</span></div><div class="kpi"><b data-k="30">…</b><span>Últimos 30 días</span></div></div><h3>Clics por botón, últimos 30 días</h3><div class="bars" id="bars">${b.goat.clicks.map(([e,l])=>`<div class="bar"><span>${esc(l)}</span><div class="tr"><div class="fl" style="width:0"></div></div><span class="n">…</span></div>`).join("")}</div><p class="muted" id="gmsg">Visitas y clics según GoatCounter.</p>${SUPER&&!hasTok(b.goat.site)?`<form class="tok" id="tokf"><label for="tok">Llave de GoatCounter (solo la ves vos). Copiala de <a href="${esc(b.goat.site)}/user/api" target="_blank" rel="noopener">GoatCounter → API</a> tocando "show".</label><div><input id="tok" autocomplete="off" spellcheck="false" placeholder="Pegá la llave acá"><button>Guardar</button></div><span id="tokm" class="muted"></span></form>`:""}</div>`+(term||!b.encuesta?"":`<div class="data" id="enc"><h3>Encuesta de clientes</h3><div class="kpis"><div class="kpi"><b data-e="n">…</b><span>Respuestas (total)</span></div><div class="kpi"><b data-e="n30">…</b><span>Últimos 30 días</span></div><div class="kpi"><b data-e="al">…</b><span>Con alerta (30 días)</span></div></div><h3>Promedio de 1 a 5, últimos 30 días</h3><div class="bars" id="eprom">${["Comida","Atención","Ambiente"].map(l=>`<div class="bar"><span>${l}</span><div class="tr"><div class="fl" style="width:0"></div></div><span class="n">…</span></div>`).join("")}</div><h3 style="margin-top:16px">Espera, últimos 30 días</h3><div class="bars" id="eesp"></div><h3 style="margin-top:16px">Últimos comentarios</h3><div id="ecom" class="coms"></div><p class="muted" id="emsg">Respuestas de la encuesta del local.</p></div>`)+(term||!b.data?"":`<div class="data"><h3>Datos</h3><div class="panels">${b.data.map(d=>`<div class="panel"><span>${esc(d.k)}</span><span class="v">Sin conectar</span><span class="s">De: ${esc(d.src)}</span></div>`).join("")}</div></div>`);
   main.innerHTML=`<div class="stat"><span><b>${all.length}</b>accesos</span>${todo?`<span class="w"><b>${todo}</b>sin URL</span>`:""}</div>${groups?`<div class="cols">${groups}</div>`:`<div class="empty">Ningún acceso coincide con “${esc(q.value)}”.</div>`}${data}`;
   if(!term&&b.goat)loadGoat(b);
+  if(!term&&b.encuesta)loadEnc(b);
   const tf=$("tokf");if(tf)tf.onsubmit=async e=>{e.preventDefault();const v=$("tok").value.trim();if(!v)return;$("tokm").textContent="Probando…";
     try{const r=await fetch(b.goat.site+"/api/v0/stats/total?start="+iso(0)+"&end="+new Date().toISOString().slice(0,19)+"Z",{headers:{Authorization:"Bearer "+v}});if(!r.ok)throw 0;
       await db.doc("claves/goat").set({token:v},{merge:true});GOAT.token=v;for(const k in cache)delete cache[k];render();
@@ -232,7 +262,7 @@ const gate=(msg,other)=>{$("app").hidden=true;$("gate").hidden=false;$("gmsg0").
 $("login").onclick=()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});auth.signInWithPopup(p).catch(e=>{if(/popup/.test(e.code||""))auth.signInWithRedirect(p);else gate("No se pudo entrar. Probá de nuevo.")})};
 $("logout").onclick=$("logout0").onclick=()=>auth.signOut();
 auth.onAuthStateChanged(async u=>{
-  if(!u){SUPER=false;GOAT={};for(const k in cache)delete cache[k];BRANDS.forEach(b=>{delete b.groups;delete b.data;delete b.goat});gate("Panel privado. Entrá con tu cuenta de Google.");return}
+  if(!u){SUPER=false;GOAT={};ENC=null;for(const k in cache)delete cache[k];BRANDS.forEach(b=>{delete b.groups;delete b.data;delete b.goat});gate("Panel privado. Entrá con tu cuenta de Google.");return}
   try{
     const [d,k]=await Promise.all([db.doc("panel/brands").get(),db.doc("claves/goat").get().catch(()=>null)]);
     const all=JSON.parse((d.data()||{}).json||"{}");
