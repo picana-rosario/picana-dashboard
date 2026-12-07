@@ -148,15 +148,29 @@ const api=async(site,path)=>{
   if(!r.ok)throw new Error(r.status);
   const v=await r.json();cache[key]={t:Date.now(),v};return v;
 };
+const hasTok=site=>!!((GOAT.tokens||{})[new URL(site).hostname.split(".")[0]]||GOAT.token);
+const count=async(site,path,days)=>{
+  const key=site+path+days;if(cache[key]&&Date.now()-cache[key].t<120000)return cache[key].v;
+  const r=await fetch(`${site}/counter/${encodeURIComponent(path)}.json?start=${day(days)}`);
+  if(r.status===404){cache[key]={t:Date.now(),v:0};return 0}
+  if(!r.ok)throw new Error(r.status);
+  const v=parseInt(String((await r.json()).count).replace(/\D/g,""),10)||0;cache[key]={t:Date.now(),v};return v;
+};
 const iso=n=>day(n)+"T00:00:00Z";
 const total=async(site,days)=>(await api(site,"/stats/total?start="+iso(days)+"&end="+new Date().toISOString().slice(0,19)+"Z")).total||0;
 const fmt=n=>n.toLocaleString("es-AR");
 const loadGoat=async b=>{
   const id=b.id,g=b.goat;
   try{
-    const k0=await total(g.site,0),k7=await total(g.site,7),k30=await total(g.site,30);
-    const hits=(await api(g.site,"/stats/hits?limit=100&start="+iso(30)+"&end="+new Date().toISOString().slice(0,19)+"Z")).hits||[];
-    const clicks=g.clicks.map(([e])=>hits.filter(h=>h.path===e||h.path==="/"+e).reduce((a,h)=>a+(h.count||0),0));
+    let k0,k7,k30,clicks;
+    if(hasTok(g.site)){
+      k0=await total(g.site,0);k7=await total(g.site,7);k30=await total(g.site,30);
+      const hits=(await api(g.site,"/stats/hits?limit=100&start="+iso(30)+"&end="+new Date().toISOString().slice(0,19)+"Z")).hits||[];
+      clicks=g.clicks.map(([e])=>hits.filter(h=>h.path===e||h.path==="/"+e).reduce((a,h)=>a+(h.count||0),0));
+    }else{
+      /* Mientras no esté la llave, usa el contador público de GoatCounter. */
+      [k0,k7,k30,clicks]=await Promise.all([count(g.site,"TOTAL",0),count(g.site,"TOTAL",7),count(g.site,"TOTAL",30),Promise.all(g.clicks.map(([e])=>count(g.site,e,30)))]);
+    }
     if(cur().id!==id)return;
     [[0,k0],[7,k7],[30,k30]].forEach(([k,v])=>{const el=main.querySelector(`[data-k="${k}"]`);if(el)el.textContent=fmt(v)});
     const max=Math.max(1,...clicks);
