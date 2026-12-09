@@ -82,7 +82,8 @@ a.btn.skin:hover,a.btn.skin:focus-visible{background:var(--sbg);color:var(--sfg)
 footer{font-size:13px;opacity:.75;padding-bottom:28px}
 input:focus-visible,.tabs a:focus-visible{outline:2px solid var(--card);outline-offset:2px}
 .gate{min-height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:40px 16px}
-.gate img.shark{width:220px;height:auto;border-radius:0;box-shadow:none;object-fit:contain}
+.gate .sg{font-weight:800;letter-spacing:.22em;font-size:20px;margin:-6px 0 4px}
+.gate img.shark{width:240px;height:auto;border-radius:0;box-shadow:none;object-fit:contain}
 .gate img{width:110px;height:110px;border-radius:50%;object-fit:cover;box-shadow:0 10px 24px rgba(0,0,0,.35)}
 .gate p{margin:0;max-width:340px}
 .gbtn{font:inherit;font-weight:700;font-size:17px;min-height:50px;padding:0 22px;border:2px solid var(--card);border-radius:var(--radius);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:10px}
@@ -104,7 +105,7 @@ input:focus-visible,.tabs a:focus-visible{outline:2px solid var(--card);outline-
 </style>
 </head>
 <body>
-<div id="gate" class="gate"><img class="shark" src="assets/shark-group.svg" alt="Shark Group"><p id="gmsg0">Cargando…</p><button class="gbtn" id="login" hidden><i class="ri-google-fill" aria-hidden="true"></i>Entrar con Google</button><button class="gbtn alt" id="logout0" hidden>Probar con otra cuenta</button></div>
+<div id="gate" class="gate"><img class="shark" src="assets/shark-logo.svg" alt="Shark"><div class="sg">SHARK GROUP</div><p id="gmsg0">Cargando…</p><button class="gbtn" id="login" hidden><i class="ri-google-fill" aria-hidden="true"></i>Entrar con Google</button><button class="gbtn alt" id="logout0" hidden>Probar con otra cuenta</button></div>
 <div id="app" hidden>
 <header>
   <div class="wrap">
